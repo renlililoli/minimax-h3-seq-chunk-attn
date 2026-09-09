@@ -33,8 +33,7 @@ def test_environment_template_declares_host_user_mapping():
 
     assert (
         "PYTORCH_BASE_IMAGE=nvcr.io/nvidia/pytorch@sha256:"
-        "38ed2ecb2c16d10677006d73fb0a150855d6ec81db8fc66e800b5ae92741007e"
-        in environment
+        "38ed2ecb2c16d10677006d73fb0a150855d6ec81db8fc66e800b5ae92741007e" in environment
     )
     assert "COMFYUI_BASE_IMAGE=" not in environment
     assert "HOST_UID=1000" in environment
@@ -49,18 +48,17 @@ def test_entrypoint_places_temp_files_under_the_writable_user_mount():
 
 
 def test_runtime_allows_the_host_user_to_read_the_pinned_comfyui_revision():
-    dockerfile = (REPOSITORY_ROOT / "docker" / "Dockerfile").read_text()
+    dockerfile = (REPOSITORY_ROOT / "docker" / "Dockerfile.cu13").read_text()
 
     assert "git config --system --add safe.directory /opt/ComfyUI" in dockerfile
 
 
 def test_runtime_rebuilds_comfyui_from_the_public_pytorch_base():
-    dockerfile = (REPOSITORY_ROOT / "docker" / "Dockerfile").read_text()
+    dockerfile = (REPOSITORY_ROOT / "docker" / "Dockerfile.cu13").read_text()
 
     assert (
         "ARG PYTORCH_BASE_IMAGE=nvcr.io/nvidia/pytorch@sha256:"
-        "38ed2ecb2c16d10677006d73fb0a150855d6ec81db8fc66e800b5ae92741007e"
-        in dockerfile
+        "38ed2ecb2c16d10677006d73fb0a150855d6ec81db8fc66e800b5ae92741007e" in dockerfile
     )
     assert "FROM ${PYTORCH_BASE_IMAGE} AS runtime" in dockerfile
     assert "comfyui@sha256:4708ab49" not in dockerfile
@@ -86,7 +84,7 @@ def test_third_party_notices_cover_docker_inputs():
 
 def test_seqattn_core_pin_and_sparse_extra_are_synchronized():
     pyproject = (REPOSITORY_ROOT / "pyproject.toml").read_text()
-    dockerfile = (REPOSITORY_ROOT / "docker" / "Dockerfile").read_text()
+    dockerfile = (REPOSITORY_ROOT / "docker" / "Dockerfile.cu128").read_text()
     notices = (REPOSITORY_ROOT / "THIRD_PARTY_NOTICES.md").read_text()
     docker_readme = (REPOSITORY_ROOT / "docker" / "README.md").read_text()
 
@@ -126,3 +124,22 @@ def test_release_build_ignores_local_agent_and_archive_state():
         "/sessions/",
         "/stream-attn-cross/",
     } <= ignored
+
+
+def test_cuda13_dependency_layers_precede_local_core_and_node_sources():
+    dockerfile = (REPOSITORY_ROOT / "docker" / "Dockerfile.cu13").read_text()
+    torch_install = dockerfile.index('"torch==${TORCH_VERSION}"')
+    comfy_checkout = dockerfile.index("RUN git init /opt/ComfyUI")
+    sage_source = dockerfile.index("ARG SAGEATTN_COMMIT=")
+    sage_build = dockerfile.index("COPY docker/sage3/patch.py")
+    core_source = dockerfile.index("from=seqattn_core,target=/core")
+    node_source = dockerfile.index("COPY comfyui_seqattn/")
+    assert torch_install < comfy_checkout < sage_source < sage_build < core_source < node_source
+    assert dockerfile.index("ARG COMFYUI_COMMIT=") > torch_install
+    assert "ENV SEQATTN_AUTO_NVFP4=1" in dockerfile
+    assert "--mount=type=cache,target=/root/.cache/pip" in dockerfile
+    assert "flashinfer" not in dockerfile.lower()
+    compose = (REPOSITORY_ROOT / "docker" / "compose.yaml").read_text()
+    assert "dockerfile: docker/Dockerfile.cu13" in compose
+    assert "seqattn_core: ../extern/seqattn" in compose
+    assert not (REPOSITORY_ROOT / "docker" / "Dockerfile").exists()

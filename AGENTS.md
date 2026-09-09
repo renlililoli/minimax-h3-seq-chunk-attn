@@ -165,7 +165,7 @@ pytest -q
 The release-equivalent local check uses the pinned Docker checks target:
 
 ```bash
-docker build --file docker/Dockerfile --target checks \
+docker build --file docker/Dockerfile.cu13 --build-context seqattn_core=extern/seqattn --target checks \
   --tag minimax-h3-seqattn:checks .
 docker run --rm --gpus device=0 --ipc=host \
   --volume "$PWD:/workspace:ro" \
@@ -197,7 +197,7 @@ check, not a throughput claim.
 
 ## Docker and Deployment Configuration
 
-`docker/Dockerfile` contains build-time compatibility pins: base-image digest,
+`docker/Dockerfile.cu13` contains experimental build-time compatibility pins: base-image digest,
 ComfyUI version/commit, PyTorch/CUDA, AIMDO, and SeqAttn commit.
 
 `docker/.env` contains deployment variables such as GPU, ports, mounts,
@@ -224,7 +224,7 @@ For every node version change, keep these synchronized:
 For every SeqAttn pin change, update the same immutable commit everywhere:
 
 - dependency URL in `pyproject.toml`;
-- `SEQATTN_CORE_COMMIT` in `docker/Dockerfile`;
+- `SEQATTN_CORE_COMMIT` in the archived `docker/Dockerfile.cu128`;
 - `THIRD_PARTY_NOTICES.md`;
 - Docker and installation documentation;
 - version/pin tests.

@@ -59,3 +59,14 @@ The dependency distributes its own Apache-2.0 license and package metadata.
 
 No MiniMax-H3, Qwen3-VL, VAE, or other model weights are distributed with this
 custom node. Users obtain model files separately under their respective terms.
+
+
+## SageAttention3 and CUTLASS (CUDA 13 experiment only)
+
+The CUDA 13 image builds SageAttention3 from upstream commit
+`d1a57a546c3d395b1ffcbeecc66d81db76f3b4b5` (Apache-2.0) and CUTLASS 4.2.1 commit
+`f3fde58372d33e9a5650ba7b80fc48b3b49d40c8` (BSD-3-Clause). Local modifications are
+recorded in `docker/sage3/patch.py`: valid LSE writes, an LSE ABI marker, dynamic
+SM counts and architecture-explicit builds. The image retains the upstream
+license texts in `/opt/seqattn/licenses/`. These dependencies are confined to the
+experimental image; the Python consumer's published core pin is unchanged.

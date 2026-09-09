@@ -143,12 +143,12 @@ loading with an explicit compatibility error. This avoids silently treating a
 changed internal MiniMax-H3 sampling contract as a supported environment.
 
 For an RTX 50-series container, use the pinned
-[`docker/Dockerfile`](docker/Dockerfile) and
+[`docker/Dockerfile.cu13`](docker/Dockerfile.cu13) and
 [`docker/README.md`](docker/README.md). The image starts from a publicly
 pullable, digest-pinned NVIDIA NGC PyTorch base, installs the validated stable
-CUDA 12.8 Torch wheels, checks out the pinned ComfyUI commit, verifies the
-DynamicVRAM runtime during the build, and installs this node with its fixed
-`seqattn-core` revision. Docker base-image and bundled Manager terms are listed
+CUDA 13.0 Torch wheels, checks out the pinned ComfyUI commit, verifies the
+DynamicVRAM runtime during the build, and installs the experimental core from a
+named local build context. See the Docker notes for the NVFP4 precision tradeoff. Docker base-image and bundled Manager terms are listed
 in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ### AIMDO Startup Order

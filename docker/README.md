@@ -1,22 +1,24 @@
 # RTX 50-Series ComfyUI Image
 
-This image reconstructs the pinned ComfyUI compatibility stack used for the
-`0.4.x` validated runs from a publicly pullable NVIDIA NGC base:
+The CUDA 13 experimental image builds on the pinned ComfyUI stack and enables
+SageAttention3 NVFP4 on compatible RTX 50-series workloads. See
+[CUDA 13 experimental notes](README.cu13.md) for precision and validation details:
 
 - NVIDIA PyTorch `26.01-py3`, pinned by immutable multi-architecture digest
 - ComfyUI `0.30.0`, commit `9a9fdb10ed144ce760d9682cb247526ea23cc525`
-- PyTorch `2.10.0+cu128`
-- CUDA runtime reported by PyTorch: `12.8`
+- PyTorch `2.10.0+cu130`
+- CUDA runtime reported by PyTorch: `13.0`
 - `comfy-aimdo` `0.4.11`
 - ComfyUI-Manager commit `d47c9346190397e1c316bc5a82155faaf9f5d700`
-- `seqattn-core` `0.4.0a1`, commit
-  `d8c51ef1e347d76f237478949679a976d8179bde`
+- Experimental core: the local `extern/seqattn` named build context.
+- The published consumer dependency remains `0.4.0a1` at
+  `d8c51ef1e347d76f237478949679a976d8179bde`; this is retained by `Dockerfile.cu128`.
 
 The default base is
 `nvcr.io/nvidia/pytorch@sha256:38ed2ecb2c16d10677006d73fb0a150855d6ec81db8fc66e800b5ae92741007e`,
 the public `26.01-py3` image pinned by digest rather than by a floating tag.
 The Dockerfile replaces its preview Torch build with the validated stable
-CUDA 12.8 wheels, checks out the exact ComfyUI and Manager commits, and checks
+CUDA 13.0 wheels, checks out the exact ComfyUI and Manager commits, and checks
 the resulting versions before installing this node.
 
 ## Build
@@ -43,10 +45,9 @@ settings are kept in `docker/seqattn.toml`. Build-time version and commit pins
 remain in the Dockerfile because changing them creates a different supported
 software image rather than a runtime configuration.
 
-The SeqAttn pin is declared only after the fixed Torch and ComfyUI stack has
-been verified, and core installation happens before node source is copied.
-Changing the core pin therefore preserves the framework cache; changing node
-source preserves the core layer. The repository `.dockerignore` also excludes
+The core build context is installed after the fixed framework and Sage3 layers,
+before node source is copied. Changing core source preserves the GPU dependency
+cache; changing node source preserves the core layer. The repository `.dockerignore` also excludes
 local worktrees, generated output, agent state, and deployment secrets.
 
 Build through Compose from the repository root:
@@ -59,9 +60,10 @@ The equivalent direct build is:
 
 ```bash
 docker build \
-  --file docker/Dockerfile \
+  --file docker/Dockerfile.cu13 \
+  --build-context seqattn_core=extern/seqattn \
   --target runtime \
-  --tag minimax-h3-seqattn:comfyui-0.30.0-cu128-rtx50 \
+  --tag minimax-h3-seqattn:cu13-nvfp4-experiment \
   .
 ```
 
@@ -71,10 +73,11 @@ the build-time version checks:
 
 ```bash
 docker build \
-  --file docker/Dockerfile \
+  --file docker/Dockerfile.cu13 \
+  --build-context seqattn_core=extern/seqattn \
   --target runtime \
   --build-arg PYTORCH_BASE_IMAGE=registry.example/nvidia-pytorch@sha256:... \
-  --tag minimax-h3-seqattn:comfyui-0.30.0-cu128-rtx50 \
+  --tag minimax-h3-seqattn:cu13-nvfp4-experiment \
   .
 ```
 
@@ -145,7 +148,7 @@ process.
 docker run --rm \
   --gpus device=0 \
   --ipc=host \
-  minimax-h3-seqattn:comfyui-0.30.0-cu128-rtx50 \
+  minimax-h3-seqattn:cu13-nvfp4-experiment \
   python -c 'import torch; print(torch.cuda.get_device_name()); print(torch.cuda.get_device_capability())'
 ```
 
@@ -159,7 +162,8 @@ lint tool.
 
 ```bash
 docker build \
-  --file docker/Dockerfile \
+  --file docker/Dockerfile.cu13 \
+  --build-context seqattn_core=extern/seqattn \
   --target checks \
   --tag minimax-h3-seqattn:checks \
   .
@@ -203,7 +207,7 @@ docker run --rm \
   --volume /path/to/input:/opt/ComfyUI/input \
   --volume /path/to/output:/opt/ComfyUI/output \
   --volume /path/to/user:/opt/ComfyUI/user \
-  minimax-h3-seqattn:comfyui-0.30.0-cu128-rtx50
+  minimax-h3-seqattn:cu13-nvfp4-experiment
 ```
 
 Open `http://localhost:8188`. Starting through the image's default `main.py`
@@ -212,3 +216,5 @@ command preserves ComfyUI's required AIMDO-before-PyTorch initialization order.
 On multi-socket hosts, add `--cpuset-cpus` and `--cpuset-mems` for the CPU and
 memory node local to the selected GPU. Keep the model mount read-only if the
 workflow does not download or modify weights.
+
+The previous CUDA 12.8 recipe is retained as `Dockerfile.cu128`. New experiments use `Dockerfile.cu13`; see [the CUDA 13 notes](README.cu13.md).
