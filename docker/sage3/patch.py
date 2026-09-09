@@ -84,3 +84,11 @@ replace(
     "torch::full({1}, 132, opts.dtype(torch::kInt32))",
     "torch::full({1}, dprops->multiProcessorCount, opts.dtype(torch::kInt32))",
 )
+
+# Use the builder's available CPU budget for file-level and device-optimizer
+# parallelism. --threads alone is ignored for this single-architecture build.
+replace(
+    "setup.py",
+    '    return nvcc_extra_args + ["--threads", "4"]',
+    '    return nvcc_extra_args + ["--threads", os.environ.get("MAX_JOBS", "0"), "--split-compile", os.environ.get("MAX_JOBS", "0")]',
+)

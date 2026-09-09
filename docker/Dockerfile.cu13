@@ -132,7 +132,7 @@ RUN git init /tmp/seqattn-sage3 \
 COPY docker/sage3/patch.py /tmp/seqattn-sage3-patch.py
 RUN --mount=type=cache,target=/root/.cache/pip \
     python /tmp/seqattn-sage3-patch.py /tmp/seqattn-sage3/sageattention3_blackwell \
-    && TORCH_CUDA_ARCH_LIST=12.0 MAX_JOBS=8 python -m pip install \
+    && TORCH_CUDA_ARCH_LIST=12.0 MAX_JOBS="$(nproc)" python -m pip install \
         --no-build-isolation --no-deps /tmp/seqattn-sage3/sageattention3_blackwell \
     && mkdir -p /opt/seqattn/licenses \
     && cp /tmp/seqattn-sage3/LICENSE /opt/seqattn/licenses/SageAttention-LICENSE \

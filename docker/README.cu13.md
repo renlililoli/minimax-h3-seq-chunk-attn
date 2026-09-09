@@ -14,6 +14,10 @@ source snapshot → node code/configuration. Dependency ARGs are placed immediat
 before the layers they control. Pip uses BuildKit cache mounts. Editing core or
 node code does not rebuild Sage3 or reinstall PyTorch; editing the Sage3 patch
 correctly invalidates its compiled wheel.
+Compilation uses `MAX_JOBS=$(nproc)` and passes that CPU budget to NVCC's
+`--threads` and `--split-compile`. This removes fixed 8-job/4-thread caps;
+single-architecture device optimization uses split compilation. Individual
+C++ front-end phases can still be serial.
 
 Pins: PyTorch `2.10.0+cu130`, ComfyUI `0.30.0`, comfy-kitchen `0.2.26`, SageAttention
 commit `d1a57a546c3d395b1ffcbeecc66d81db76f3b4b5`, and CUTLASS 4.2.1 commit
