@@ -144,7 +144,7 @@ LABEL io.seqattn.sageattention3.commit="${SAGEATTN_COMMIT}" \
 
 # Experimental core comes from a minimal named build context, not a vendored copy.
 # This leaves the published consumer dependency pin unchanged.
-ARG SEQATTN_EXPERIMENT_CORE_REVISION=worktree
+ARG SEQATTN_EXPERIMENT_CORE_REVISION=2e8138e47c67794177d644f5d70b61f03a733812
 RUN --mount=type=bind,from=seqattn_core,target=/core,ro \
     mkdir -p /tmp/seqattn-core/src \
     && cp /core/pyproject.toml /core/README.md /core/LICENSE /tmp/seqattn-core/ \

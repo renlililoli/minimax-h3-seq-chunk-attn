@@ -27,6 +27,9 @@ The experimental core is installed from the named `seqattn_core` build context.
 This does not change the published consumer dependency pin or vendor a second
 core implementation into this repository. Its minimal `.dockerignore` excludes
 benchmark results, weights, caches and Git metadata.
+The expected source revision is
+`2e8138e47c67794177d644f5d70b61f03a733812`; the Docker label records the
+declared revision for experiment attribution.
 
 ## Build and verify
 
@@ -58,6 +61,11 @@ The automatic NVFP4 path supports FP16/BF16 input, equal Q/KV head counts, head
 dimensions 64/128, and noncausal contiguous/projected streaming attention.
 Unsupported auto geometry or causal execution falls back to Triton. Explicit
 unsupported Sage3 requests fail. Sol continues to use its own Triton implementation.
+
+For H3 configured with Sol, policy-selected fully dense steps and layers use
+Sage3 NVFP4. A separate Triton runtime handles the sparse routed Sol blocks,
+preserving the original route and centroid approximation. Both workspaces are
+included in the H3 budget.
 
 ## Correct partition merging
 
